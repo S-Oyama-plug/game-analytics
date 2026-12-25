@@ -2,8 +2,8 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>ゲームのアナリティクス</title>
 <style>
-:root{color-scheme:light;--bg:#f4f3f7;--s1:#fff;--tx:#191919;--t2:#666;--ln:#e2e0e8;--hv:#0000000d;--a:#257de0;--g1:#257de0;--g2:#f47230;--g3:#00b894;--g4:#9b59d0;--btn:#fff;--on:#191919;--ont:#fff}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111;--s1:#191919;--tx:#efefef;--t2:#9c9c9c;--ln:#333;--hv:#ffffff12;--a:#338ced;--g1:#338ced;--g2:#e76624;--g3:#00a888;--g4:#a76be0;--btn:#222;--on:#efefef;--ont:#111}}
+:root{color-scheme:light;--bg:#f4f3f7;--s1:#fff;--tx:#191919;--t2:#666;--ln:#e2e0e8;--hv:#0000000d;--a:#257de0;--g1:#257de0;--g2:#f47230;--g3:#00b894;--g4:#9b59d0;--g5:#c79a00;--btn:#fff;--on:#191919;--ont:#fff}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111;--s1:#191919;--tx:#efefef;--t2:#9c9c9c;--ln:#333;--hv:#ffffff12;--a:#338ced;--g1:#338ced;--g2:#e76624;--g3:#00a888;--g4:#a76be0;--g5:#d6ab1e;--btn:#222;--on:#efefef;--ont:#111}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 "Hiragino Sans","BIZ UDPGothic","Yu Gothic",sans-serif}
 main{max-width:1100px;margin:auto;padding:16px}h1{font-size:24px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 8px}
 .card{background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin-bottom:12px}
@@ -24,7 +24,7 @@ svg.vb{display:block;overflow:visible;max-width:none}svg text{fill:var(--t2);fon
 <h1>ゲームのアナリティクス</h1>
 <div class="card" id="login"><div class="row"><label>合いことば <input id="k" type="password" autocomplete="off"></label><label class="nt"><input type="checkbox" id="rm"> この端末で覚える</label><button id="go">見る</button></div>
 <div id="ub" hidden><p class="nt">受け取り口のURL（config.js の STATS_API が空のときだけ入れる）</p><input id="u" placeholder="https://script.google.com/macros/s/…/exec"></div>
-<p class="nt">漢字ビーム・漢字パンチ・あんざんファイターズ・まなびタウンで、ゲームが始まった日時・遊び方・内容が届きます。名前・出席番号・答えは届きません。</p></div>
+<p class="nt">漢字ビーム・漢字パンチ・あんざんファイターズ・まなびタウン・まなびたまごで、ゲームが始まった日時・遊び方・内容が届きます。名前・出席番号・答えは届きません。</p></div>
 <div id="ctl" class="card" hidden><div class="row"><span class="lab">期間</span><div class="seg" id="per"></div><span class="sp"></span><button id="re">読みこみ直す</button><button id="csv">CSVをコピー</button></div>
 <div class="row" style="margin-top:8px"><span class="lab">ゲーム</span><div class="seg" id="app"></div></div><p id="msg" role="status"></p></div>
 <p id="msg0" class="nt" role="status"></p>
@@ -32,7 +32,7 @@ svg.vb{display:block;overflow:visible;max-width:none}svg text{fill:var(--t2);fon
 </main><div id="tip"></div>
 <script>
 const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const APPS=['漢字ビーム','漢字パンチ','あんざんファイターズ','まなびタウン'],COL=['var(--g1)','var(--g2)','var(--g3)','var(--g4)'],PER=[[1,'今日'],[7,'7日'],[30,'30日'],[90,'90日'],[0,'全部']],WD='日月火水木金土';
+const APPS=['漢字ビーム','漢字パンチ','あんざんファイターズ','まなびタウン','まなびたまご'],COL=['var(--g1)','var(--g2)','var(--g3)','var(--g4)','var(--g5)'],PER=[[1,'今日'],[7,'7日'],[30,'30日'],[90,'90日'],[0,'全部']],WD='日月火水木金土';
 const ls={get:k=>{try{return localStorage.getItem('ga-'+k)||''}catch{return''}},set:(k,v)=>{try{v?localStorage.setItem('ga-'+k,v):localStorage.removeItem('ga-'+k)}catch{}}};
 let D=7,A='',R=null,KEY='';
 const api=()=>String(window.STATS_API||'').trim()||$('u').value.trim();
