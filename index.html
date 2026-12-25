@@ -8,9 +8,9 @@
 main{max-width:1100px;margin:auto;padding:16px}h1{font-size:24px;margin:4px 0 12px}h2{font-size:16px;margin:0 0 8px}
 .card{background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin-bottom:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{flex:1}
-button,input{font:inherit;color:var(--tx)}button{background:var(--btn);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer}
+button,input,select{font:inherit;color:var(--tx)}button{background:var(--btn);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer}
 button[aria-pressed=true]{background:var(--on);color:var(--ont);border-color:var(--on)}button:disabled{opacity:.5;cursor:default}
-input{background:var(--s1);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:38px}#k{width:12em}#u{width:100%}
+input{background:var(--s1);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:38px}select{background:var(--s1);border:1px solid var(--ln);border-radius:8px;padding:6px 10px;min-height:38px}#k{width:12em}#u{width:100%}
 .seg{display:flex;flex-wrap:wrap;gap:4px}.lab{color:var(--t2);font-size:13px;margin-right:4px}
 #msg{color:var(--t2);margin:6px 0 0}#msg:empty{display:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:12px}.tile{background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:12px 16px}.tile span{color:var(--t2);font-size:13px}.tile b{display:block;font-size:26px;line-height:1.3}.tile small{color:var(--t2)}
@@ -59,6 +59,19 @@ const legend=S=>S.length>1?`<div class="leg">${S.map(s=>`<span><i style="backgro
 function hbars(L,tot,col){if(!L.length)return'<p class="nt">この期間には、まだありません。</p>';const mx=Math.max(...L.map(x=>x[1]));return`<div class="hb">${L.map(x=>`<div><span>${esc(x[0])}</span><span class="bar"><i style="width:${x[1]/mx*100}%;background:${x[2]||col}"></i></span><em>${x[1]}回（${Math.round(x[1]/tot*100)}%）</em></div>`).join('')}</div>`}
 function fill(){for(const d of document.querySelectorAll('.ch')){const c=CH[d.dataset.c];d.innerHTML=vbarsAt(c[0],c[1],c[2],Math.max(200,d.clientWidth-40))}}
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(CH.length)fill()},150)});
+/* 時刻で分けた端末の台数。1日を選び、基準の時刻（はじめは14:30）より前と以後に分ける。同じ端末は1台と数える */
+let CD='',CT=/^\d\d:\d\d$/.test(ls.get('ct'))?ls.get('ct'):'14:30';
+function cutSet(rows,dayL,apps){const by={};for(const x of rows){const k=dk(dt(x[0]));(by[k]=by[k]||[]).push(x)}
+ const L=dayL.filter(d=>by[dk(d)]).reverse();if(!L.some(d=>dk(d)===CD))CD=L.length?dk(L[0]):'';
+ $('cd').innerHTML=L.map(d=>`<option value="${dk(d)}"${dk(d)===CD?' selected':''}>${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）</option>`).join('');$('ct').value=CT;
+ const go=()=>cutDraw(by[CD]||[],apps);$('cd').onchange=e=>{CD=e.target.value;go();fill()};$('ct').onchange=e=>{if(!e.target.value){e.target.value=CT;return}CT=e.target.value.slice(0,5);ls.set('ct',CT);go();fill()};go()}
+function cutDraw(L,apps){const[h,m]=CT.split(':').map(Number),t=`${h}:${String(m).padStart(2,'0')}`,isA=x=>{const d=dt(x[0]);return d.getHours()*60+d.getMinutes()<h*60+m},uni=l=>new Set(l.map(x=>x[4])),A1=L.filter(isA),B1=L.filter(x=>!isA(x)),a=uni(A1),b=uni(B1),both=[...a].filter(x=>b.has(x)).length;
+ const H=Array.from({length:24},()=>new Set);for(const x of L)H[dt(x[0]).getHours()].add(x[4]);const u=H.map((s,i)=>s.size?i:-1).filter(i=>i>=0),hs=Math.min(7,...u),he=Math.max(18,...u),I=Array.from({length:he-hs+1},(_,i)=>i+hs);
+ const tr=(n,l)=>{const p=l.filter(isA),q=l.filter(x=>!isA(x));return`<tr><td>${esc(n)}</td><td class="n">${uni(p).size}台（${p.length}回）</td><td class="n">${uni(q).size}台（${q.length}回）</td></tr>`};
+ $('cut').innerHTML=`<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"><div class="tile"><span>${t}より前</span><b>${a.size}台</b><small>${A1.length}回</small></div><div class="tile"><span>${t}以後</span><b>${b.size}台</b><small>${B1.length}回</small></div><div class="tile"><span>前も以後も</span><b>${both}台</b></div><div class="tile"><span>この日の全体</span><b>${uni(L).size}台</b><small>${L.length}回</small></div></div>
+ ${apps.length>1?`<div class="sc"><table><tr><th>ゲーム</th><th class="n">${t}より前</th><th class="n">${t}以後</th></tr>${apps.map(n=>[n,L.filter(x=>x[1]===n)]).filter(x=>x[1].length).map(x=>tr(...x)).join('')}</table></div>`:''}
+ <h2 style="margin-top:14px">時間ごとの端末の台数</h2>${vbars(I.map(i=>i+'時'),[{n:'',c:'var(--a)',v:I.map(i=>H[i].size)}],k=>`${I[k]}時台 ${H[I[k]].size}台`)}
+ <p class="nt">ゲームや問題を始めた時刻で分けています。1台が複数の時間やゲームで遊ぶと、それぞれに入ります。</p>`}
 function draw(){CH=[];const m0=new Date(new Date().toDateString()).getTime()/1000,rows=(A?R.filter(x=>x[1]===A):R).filter(x=>D!==1||x[0]>=m0),now=new Date(),apps=A?[A]:APPS,colOf=a=>COL[APPS.indexOf(a)]||'var(--a)';
  if(!rows.length){$('out').innerHTML='<div class="card"><p class="nt">この期間には、まだ記録がありません。ゲームの config.js に受け取り口のURL（STATS_API）が入っていて、だれかが遊ぶと、ここに出ます。</p></div>';return}
  const t0=dt(rows[0][0]),days=D===1?1:D||Math.max(1,Math.round((new Date(now.toDateString())-new Date(t0.toDateString()))/864e5)+1);
@@ -75,10 +88,11 @@ function draw(){CH=[];const m0=new Date(new Date().toDateString()).getTime()/100
  const one=(v,c)=>[{n:'',c,v}];const hI=Array.from({length:he-hs+1},(_,i)=>i+hs),wO=[1,2,3,4,5,6,0];
  $('out').innerHTML=`<div class="tiles"><div class="tile"><span>遊ばれた回数</span><b>${rows.length}回</b>${A?'':`<small>${APPS.map(a=>`${a} ${rows.filter(x=>x[1]===a).length}`).join('　')}</small>`}</div><div class="tile"><span>遊んだ端末</span><b>${dv.size}台</b></div><div class="tile"><span>遊ばれた日</span><b>${act}日</b><small>${days}日のうち</small></div><div class="tile"><span>いちばん多い日</span><b>${best[1]?`${dayL[best[0]].getMonth()+1}/${dayL[best[0]].getDate()}`:'-'}</b><small>${best[1]?best[1]+'回':''}</small></div></div>
  <div class="card"><h2>${D===1?'今日の時間ごとの回数':'日ごとの回数'}</h2>${legend(S1)}${vbars(lab,S1,tipD)}</div>
+ <div class="card"><h2>時刻で分けた端末の台数</h2><div class="row" style="margin-bottom:8px"><label><span class="lab">日</span><select id="cd"></select></label><label><span class="lab">基準の時刻</span><input type="time" id="ct"></label></div><div id="cut"></div></div>
  <div class="two"><div class="card"><h2>時間帯（${D===1?'今日':'期間全体'}）</h2>${vbars(hI.map(i=>i+'時'),one(hI.map(i=>hr[i]),'var(--a)'),k=>`${hI[k]}時台 ${hr[hI[k]]}回`)}</div><div class="card"><h2>曜日</h2>${vbars(wO.map(i=>WD[i]),one(wO.map(i=>wd[i]),'var(--a)'),k=>`${WD[wO[k]]}曜日 ${wd[wO[k]]}回`)}</div></div>
  <div class="two">${A?'':`<div class="card"><h2>ゲーム</h2>${hbars(APPS.map(a=>[a,rows.filter(x=>x[1]===a).length,colOf(a)]).filter(x=>x[1]),rows.length)}</div>`}<div class="card"${A?' style="grid-column:1/-1"':''}><h2>遊び方</h2>${hbars(ML,rows.length,'var(--a)')}</div></div>
  <div class="card"><h2>遊ばれた内容（多い順）</h2><div class="sc"><table><tr><th>ゲーム</th><th>遊び方</th><th>内容</th><th class="n">回数</th></tr>${CL.slice(0,60).map(([k,v])=>{const p=k.split('\t');return`<tr><td>${esc(p[0])}</td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td class="n">${v}</td></tr>`}).join('')}</table></div>${CL.length>60?`<p class="nt">ほか ${CL.length-60}通り。CSVにはすべて入ります。</p>`:''}</div>
- <div class="card"><h2>新しい順（100件まで）</h2><div class="sc"><table><tr><th>日時</th><th>ゲーム</th><th>遊び方</th><th>内容</th><th>端末</th></tr>${rows.slice(-100).reverse().map(x=>{const d=dt(x[0]);return`<tr><td>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}） ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>端末${dvn[x[4]]}</td></tr>`}).join('')}</table></div><p class="nt">端末の番号は、この画面で見分けるためにつけたものです。だれの端末かはわかりません。</p></div>`;fill()}
+ <div class="card"><h2>新しい順（100件まで）</h2><div class="sc"><table><tr><th>日時</th><th>ゲーム</th><th>遊び方</th><th>内容</th><th>端末</th></tr>${rows.slice(-100).reverse().map(x=>{const d=dt(x[0]);return`<tr><td>${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}） ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>端末${dvn[x[4]]}</td></tr>`}).join('')}</table></div><p class="nt">端末の番号は、この画面で見分けるためにつけたものです。だれの端末かはわかりません。</p></div>`;cutSet(rows,dayL,apps);fill()}
 $('csv').onclick=async()=>{if(!R)return;const rows=A?R.filter(x=>x[1]===A):R,dvn={};let n=0;const L=[['日時','ゲーム','遊び方','内容','端末'],...rows.map(x=>{const d=dt(x[0]);dvn[x[4]]=dvn[x[4]]||++n;return[`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`,x[1],x[2],x[3],'端末'+dvn[x[4]]]})];
  try{await navigator.clipboard.writeText(L.map(r=>r.join(',')).join('\r\n'));say(`${rows.length}件をコピーしました。表計算ソフトに貼りつけられます。`)}catch{say('コピーできませんでした。')}};
 $('per').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;D=+b.dataset.d;segs();load()};
